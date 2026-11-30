@@ -1,3 +1,4 @@
+import React from 'react';
 const h = React.createElement;
 const {useState,useEffect} = React;
 function PostForm({save}) {
@@ -15,14 +16,14 @@ function PostList({posts,remove,linked=true}) {
     h('p',null,p.text),h('time',{dateTime:p.date},new Date(p.date).toLocaleDateString('ru-RU')),
     h('button',{onClick:()=>remove(p.id)},'Удалить')));
 }
-function AppComponent(){
+export default function AppComponent({feed}){
   const [posts,setPosts]=useState(()=>{try{return JSON.parse(localStorage.getItem('webSFU-posts'))||[]}catch{return []}});
   const [route,setRoute]=useState(location.hash);
   useEffect(()=>{const change=()=>setRoute(location.hash);window.addEventListener('hashchange',change);return ()=>window.removeEventListener('hashchange',change)},[]);
   useEffect(()=>{try{localStorage.setItem('webSFU-posts',JSON.stringify(posts))}catch{}},[posts]);
   function save(title,text){setPosts([{id:crypto.randomUUID(),title,text,date:new Date().toISOString()},...posts]);location.hash='list'}
   function remove(id){setPosts(posts.filter(p=>p.id!==id));location.hash='list'}
-  if (document.getElementById('root').dataset.view === 'feed') {
+  if (feed) {
     return h(React.Fragment, null, h('a',{href:'index.html'},'К заданиям'),
       h('h1',null,'Лента постов'), h(PostForm,{save}), h(PostList,{posts,remove,linked:false}));
   }
@@ -34,4 +35,3 @@ function AppComponent(){
   } else view=h(PostList,{posts,remove});
   return h(React.Fragment,null,h('a',{href:'index.html'},'К заданиям'),h('h1',null,'Публикации'),h('nav',null,h('a',{href:'#list'},'Все публикации'),h('a',{href:'#new'},'Добавить')),view);
 }
-ReactDOM.createRoot(document.getElementById('root')).render(h(AppComponent));
