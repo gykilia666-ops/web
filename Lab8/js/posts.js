@@ -1,6 +1,6 @@
 import React from 'react';
 const h = React.createElement;
-const {useState,useEffect} = React;
+const {useState} = React;
 function PostForm({save}) {
   const [title,setTitle]=useState('');
   const [text,setText]=useState('');
@@ -12,26 +12,40 @@ function PostForm({save}) {
 }
 function PostList({posts,remove,linked=true}) {
   if(!posts.length) return h('p',null,'Публикаций пока нет.');
-  return posts.map(p=>h('article',{key:p.id},h('h2',null,linked ? h('a',{href:'#post/'+p.id},p.title) : p.title),
+  return posts.map(p=>h('article',{key:p.id},h('h2',null,linked ? h('a',{href:'posts.html?id='+encodeURIComponent(p.id)},p.title) : p.title),
     h('p',null,p.text),h('time',{dateTime:p.date},new Date(p.date).toLocaleDateString('ru-RU')),
     h('button',{onClick:()=>remove(p.id)},'Удалить')));
 }
 export default function AppComponent({feed}){
   const [posts,setPosts]=useState(()=>{try{return JSON.parse(localStorage.getItem('webSFU-posts'))||[]}catch{return []}});
-  const [route,setRoute]=useState(location.hash);
-  useEffect(()=>{const change=()=>setRoute(location.hash);window.addEventListener('hashchange',change);return ()=>window.removeEventListener('hashchange',change)},[]);
-  useEffect(()=>{try{localStorage.setItem('webSFU-posts',JSON.stringify(posts))}catch{}},[posts]);
-  function save(title,text){setPosts([{id:crypto.randomUUID(),title,text,date:new Date().toISOString()},...posts]);location.hash='list'}
-  function remove(id){setPosts(posts.filter(p=>p.id!==id));location.hash='list'}
+  const params = new URLSearchParams(location.search);
+
+  function updatePosts(next) {
+    setPosts(next);
+    try { localStorage.setItem('webSFU-posts', JSON.stringify(next)); } catch {}
+    if (!feed && location.search) {
+      location.assign('posts.html');
+
+    }
+  }
+
+  function save(title, text) {
+    const post = { id: crypto.randomUUID(), title, text, date: new Date().toISOString() };
+    updatePosts([post, ...posts]);
+  }
+
+  function remove(id) {
+    updatePosts(posts.filter(post => post.id !== id));
+  }
   if (feed) {
     return h(React.Fragment, null, h('a',{href:'index.html'},'К заданиям'),
       h('h1',null,'Лента постов'), h(PostForm,{save}), h(PostList,{posts,remove,linked:false}));
   }
   let view;
-  if(route==='#new') view=h(PostForm,{save});
-  else if(route.startsWith('#post/')){
-    const post=posts.find(p=>p.id===route.slice(6));
+  if(params.get('page') === 'new') view=h(PostForm,{save});
+  else if(params.has('id')){
+    const post=posts.find(p=>p.id===params.get('id'));
     view=post?h('article',null,h('h2',null,post.title),h('p',null,post.text),h('time',{dateTime:post.date},new Date(post.date).toLocaleString('ru-RU')),h('button',{onClick:()=>remove(post.id)},'Удалить')):h('p',null,'Публикация не найдена.');
   } else view=h(PostList,{posts,remove});
-  return h(React.Fragment,null,h('a',{href:'index.html'},'К заданиям'),h('h1',null,'Публикации'),h('nav',null,h('a',{href:'#list'},'Все публикации'),h('a',{href:'#new'},'Добавить')),view);
+  return h(React.Fragment,null,h('a',{href:'index.html'},'К заданиям'),h('h1',null,'Публикации'),h('nav',null,h('a',{href:'posts.html'},'Все публикации'),h('a',{href:'posts.html?page=new'},'Добавить')),view);
 }
